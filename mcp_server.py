@@ -12,7 +12,6 @@ mcp = FastMCP("Wazuh Read-Only Demo")
 
 @mcp.tool()
 def search_ssh_failed_logins(srcip: str, hours: int = 24) -> dict:
-    """Read SSH authentication failure alerts by source IP over the specified number of recent hours."""
     try:
         ipaddress.ip_address(srcip)
     except ValueError as exc:
@@ -20,7 +19,6 @@ def search_ssh_failed_logins(srcip: str, hours: int = 24) -> dict:
     if not 1 <= hours <= 168:
         raise ValueError("hours must be between 1 and 168")
 
-    # Build the query on the server; do not accept arbitrary DSL from the LLM.
     query = {
         "size": 20,
         "_source": ["timestamp", "rule.description", "data.srcip", "agent.name"],
@@ -55,7 +53,7 @@ def search_ssh_failed_logins(srcip: str, hours: int = 24) -> dict:
 
 
 @mcp.tool()
-def search_recent_alerts(hours: int = 24, limit: int = 10) -> dict:
+def search_recent_alerts(hours: int = 24, limit: int = 100) -> dict:
     """Read recent Wazuh alerts of all types, newest first; maximum 50 results."""
     if not 1 <= hours <= 168 or not 1 <= limit <= 50:
         raise ValueError("hours must be 1..168; limit must be 1..50")
@@ -72,8 +70,7 @@ def search_recent_alerts(hours: int = 24, limit: int = 10) -> dict:
 
 
 if __name__ == "__main__":
-    # stdio: run locally as a subprocess (original mode).
-    # http: communicate between Docker containers over the Compose network.
+
     transport = os.getenv("MCP_TRANSPORT", "stdio").lower()
     if transport == "http":
         host = os.getenv("MCP_HOST", "0.0.0.0")

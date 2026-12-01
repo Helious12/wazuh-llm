@@ -33,7 +33,6 @@ def read_question():
         return None
     return question or (
         "Find all failed SSH login attempts from IP address "
-        "192.168.100.10 in the last 24 hours."
     )
 
 
