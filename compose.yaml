@@ -1,0 +1,53 @@
+services:
+  mcp-server:
+    build: .
+    image: wazuh-mcp-demo:local
+    command: ["python", "mcp_server.py"]
+    environment:
+      MCP_TRANSPORT: http
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8000"
+      WAZUH_INDEXER_URL: ${WAZUH_INDEXER_URL:-https://WAZUH_INDEXER_IP:9200}
+      WAZUH_INDEX: ${WAZUH_INDEX:-wazuh-alerts-*}
+      WAZUH_MODE: ${WAZUH_MODE:-mock}
+      WAZUH_USERNAME: ${WAZUH_USERNAME:-}
+      WAZUH_PASSWORD: ${WAZUH_PASSWORD:-}
+      WAZUH_VERIFY_TLS: ${WAZUH_VERIFY_TLS:-1}
+      WAZUH_CA_CERT: ${WAZUH_CA_CERT:-}
+    volumes:
+      - ./certs:/app/certs:ro
+    # Không khai báo ports: MCP Server chỉ truy cập trong mạng Compose.
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s=socket.create_connection(('127.0.0.1', 8000), timeout=2); s.close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+
+  agent-client:
+    build: .
+    image: wazuh-mcp-demo:local
+    command: ["python", "client.py"]
+    profiles: ["manual"]
+    stdin_open: true
+    tty: true
+    environment:
+      MCP_SERVER_URL: http://mcp-server:8000/mcp
+      USE_REAL_GROK: ${USE_REAL_GROK:-0}
+      XAI_API_KEY: ${XAI_API_KEY:-}
+      GROK_MODEL: ${GROK_MODEL:-grok-4.7}
+      XAI_BASE_URL: ${XAI_BASE_URL:-https://api.x.ai/v1}
+    depends_on:
+      mcp-server:
+        condition: service_healthy
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
