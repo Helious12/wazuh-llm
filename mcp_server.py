@@ -61,12 +61,13 @@ def search_recent_alerts(hours: int = 24, limit: int = 100) -> dict:
         return {"demo": True, "message": "Mock mode: no real query", "alerts": [], "returned_count": 0}
     if os.getenv("WAZUH_MODE") != "real":
         raise ValueError("WAZUH_MODE must be real or mock")
-    return search({
+    query = {
         "size": limit,
         "sort": [{"timestamp": "desc"}],
         "_source": ["timestamp", "rule.id", "rule.level", "rule.description", "agent.name", "agent.id", "data.srcip"],
         "query": {"range": {"timestamp": {"gte": f"now-{hours}h", "lte": "now"}}},
-    })
+    }
+    return search(query)
 
 
 if __name__ == "__main__":
